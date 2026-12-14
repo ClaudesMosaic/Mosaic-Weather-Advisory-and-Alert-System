@@ -17,6 +17,7 @@ and the light / dark switch need a browser.
 Run it with:  python src/build_map.py
 """
 
+import base64
 import json
 import math
 import re
@@ -633,32 +634,52 @@ def outlook_view(j, o, cfg, xy, mp):
 # ----------------------------------------------------------------------
 # Page
 # ----------------------------------------------------------------------
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+
+
+def data_uri(name):
+    """Logo files are built into the page, so they show anywhere the map is opened."""
+    try:
+        return "data:image/png;base64," + base64.b64encode((ASSETS / name).read_bytes()).decode("ascii")
+    except OSError:
+        return ""
+
+
+WORDMARK_URI = data_uri("mosaic-wordmark.png")
+MARK_URI = data_uri("mosaic-mark.png")
+
 CSS = """
 :root{
---bg:#16212b;--grout:#0e161d;--tile:#1d2b37;--tile-2:#23344293;--raise:#26394a;
---text:#e3eaef;--muted:#91a3b0;--faint:#5f7483;--line:#2d4252;
---water:#13202a;--land:#1a2832;--ours:#22333f;--border:#3b5263;
+/* Mosaic brand: Alabaster #F2EEEA, Flax #D5CEC3, Clay #A89D8F, Walnut #6A5641, Moss #395125.
+   Dark mode is a warm Walnut-based night version of the same palette. */
+--bg:#1F1B17;--grout:#15120F;--tile:#2A251F;--tile-2:#2F2A2393;--raise:#352E27;
+--text:#F2EEEA;--muted:#C2B8AA;--faint:#8C8173;--line:#3D352D;
+--water:#1A1714;--land:#24201B;--ours:#2E2822;--border:#4F463C;
 --flag:#f0564a;--flag-soft:#3a2224;--minor:#f28a3a;--minor-soft:#3a2a1c;--watch:#e8c547;--watch-soft:#34301b;
---clear:#7cbd2c;--clear-soft:#1f3420;--idle:#5f7483;--brand:#65ab19;
---o-g:#9fcf7a;--o-y:#e9cf5a;--o-a:#f2a35c;--focus:#b8ff35;color-scheme:dark}
+--clear:#9DB87C;--clear-soft:#27301F;--idle:#8C8173;--brand:#9DB87C;--head:#E4DCCF;
+--o-g:#9DB87C;--o-y:#e9cf5a;--o-a:#f2a35c;--focus:#D5CEC3;--on-brand:#1F1B17;color-scheme:dark}
 :root[data-theme="light"]{
---bg:#e9eef1;--grout:#c9d3da;--tile:#ffffff;--tile-2:#f4f7f9;--raise:#eef3f6;
---text:#15212b;--muted:#566874;--faint:#8a9aa6;--line:#d6dee4;
---water:#dce7ed;--land:#e9eef1;--ours:#ffffff;--border:#b6c4ce;
+--bg:#F2EEEA;--grout:#D5CEC3;--tile:#ffffff;--tile-2:#F8F6F3;--raise:#EFEAE4;
+--text:#2B2621;--muted:#6A5641;--faint:#A89D8F;--line:#E2DCD3;
+--water:#E1E5E2;--land:#F2EEEA;--ours:#ffffff;--border:#C9C0B3;
 --flag:#c8322a;--flag-soft:#fbe5e1;--minor:#c9600f;--minor-soft:#fdebd9;--watch:#a88a00;--watch-soft:#fbf3cf;
---clear:#4d8723;--clear-soft:#e7f1dc;--idle:#8a9aa6;--brand:#4d8723;
---o-g:#9fcf7a;--o-y:#e2c13c;--o-a:#ef9a4c;--focus:#4d8723;color-scheme:light}
+--clear:#395125;--clear-soft:#E6EBDF;--idle:#A89D8F;--brand:#395125;--head:#395125;
+--o-g:#9DB87C;--o-y:#e2c13c;--o-a:#ef9a4c;--focus:#395125;--on-brand:#ffffff;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Overpass","Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "DM Sans","Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.serif{font-family:"IvyPresto Display","ivypresto-display",Georgia,"Times New Roman",serif;font-weight:400}
 a{color:var(--clear)}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .wrap{max-width:1340px;margin:0 auto;padding:18px 20px 40px}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 20px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:12px;margin-right:auto}
-.mark{display:grid;grid-template-columns:repeat(3,9px);gap:2px}
-.mark i{width:9px;height:9px;background:var(--brand);border-radius:1px}.mark i:nth-child(2n){opacity:.55}.mark i:nth-child(3n){opacity:.8}
-h1{margin:0;font-size:1.65rem;line-height:1;font-weight:800;letter-spacing:.01em}
+.mark{height:58px;width:auto;display:block}
+.wordmark{height:48px;width:auto;display:block}
+:root:not([data-theme="light"]) .wordmark{filter:brightness(0) invert(.93)}
+:root:not([data-theme="light"]) .mark{opacity:.35}
+.brand .rule{width:2px;align-self:stretch;background:var(--brand);margin:2px 4px}
+h1{margin:0;font-family:"IvyPresto Display","ivypresto-display",Georgia,"Times New Roman",serif;font-size:1.9rem;line-height:1.05;font-weight:400;color:var(--muted)}
 .sub{color:var(--muted);margin:0;font-size:.9rem}
 .theme{background:var(--tile);border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer;font-size:.85rem;color:var(--muted);display:none}
 html.js .theme{display:inline-block}
@@ -680,7 +701,7 @@ box-shadow:0 1px 0 var(--grout)}
 .days{display:none;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .days label{border:1px solid var(--line);background:var(--tile);border-radius:6px;padding:7px 14px;cursor:pointer;min-width:132px}
 .days label b{display:block;font-size:1rem}.days label small{font-size:.8rem;color:var(--muted)}.days label small.f{color:var(--flag);font-weight:700}
-.lv{display:inline-block;font-size:.75rem;font-weight:700;border-radius:4px;padding:1px 7px;color:#16212b;white-space:nowrap}
+.lv{display:inline-block;font-size:.75rem;font-weight:700;border-radius:4px;padding:1px 7px;color:#2B2621;white-space:nowrap}
 .lv.a{background:var(--o-a)}.lv.y{background:var(--o-y)}.lv.g{background:var(--o-g)}
 .view{display:none}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
@@ -690,7 +711,7 @@ box-shadow:0 1px 0 var(--grout)}
 .tile.flag{border-top-color:var(--flag)}.tile.watch{border-top-color:var(--watch)}.tile.clear{border-top-color:var(--clear)}
 .tile.o-a{border-top-color:var(--o-a)}.tile.o-y{border-top-color:var(--o-y)}.tile.o-g{border-top-color:var(--o-g)}
 .thead{display:flex;align-items:baseline;gap:10px;padding:10px 14px 0}
-.thead h3{margin:0;font-size:1.2rem;font-weight:800}.tsub{color:var(--muted);font-size:.88rem;margin-right:auto}
+.thead h3{margin:0;font-size:1.45rem;font-family:"IvyPresto Display","ivypresto-display",Georgia,"Times New Roman",serif;font-weight:400;color:var(--head)}.tsub{color:var(--muted);font-size:.88rem;margin-right:auto}
 .tbody{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:6px;align-items:start;padding:6px 8px 8px}
 @media (max-width:720px){.tbody{grid-template-columns:minmax(0,1fr)}}
 
@@ -718,7 +739,7 @@ box-shadow:0 1px 0 var(--grout)}
 .ro.flag .ro-c{color:var(--text)}
 .corridor{background:var(--tile-2);border-radius:4px;padding:10px 14px 12px;border-left:3px solid var(--idle)}
 .corridor.flag{border-left-color:var(--flag)}.corridor.watch{border-left-color:var(--watch)}.corridor.clear{border-left-color:var(--clear)}
-.chead{display:flex;align-items:center;gap:10px;margin-bottom:4px}.chead h3{margin:0;font-size:1rem;font-weight:800}
+.chead{display:flex;align-items:center;gap:10px;margin-bottom:4px}.chead h3{margin:0;font-size:1.25rem;font-family:"IvyPresto Display","ivypresto-display",Georgia,"Times New Roman",serif;font-weight:400;color:var(--head)}
 .crow{display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:0 10px;margin-top:8px;position:relative}
 .cend{font-size:.82rem;font-weight:700;color:var(--muted);padding-top:3px;white-space:nowrap}
 .clabel{position:absolute;left:0;top:-14px;font-size:.72rem;color:var(--faint)}
@@ -756,7 +777,7 @@ html.js .board:not([data-zoom="all"]) .overview{display:none}
 .zoombar .zout::before{content:"\\2039  "}
 .zseg{display:flex;margin-left:auto}.zseg button{border-radius:0}.zseg button+button{border-left:0}
 .zseg button:first-child{border-radius:8px 0 0 8px}.zseg button:last-child{border-radius:0 8px 8px 0}
-.zseg button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.zseg button.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
 @media (prefers-reduced-motion:no-preference){html.js .board:not([data-zoom="all"]) .tile,html.js .board:not([data-zoom="all"]) .corridor{animation:zoomin .32s cubic-bezier(.2,.8,.3,1)}
 html.js .board[data-zoom="all"] .overview{animation:zoomout .28s ease-out}}
 @keyframes zoomin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
@@ -772,7 +793,7 @@ td.lk a{margin-right:10px;white-space:nowrap}
 .dotk.o-a{background:var(--o-a)}.dotk.o-y{background:var(--o-y)}.dotk.o-g{background:var(--o-g)}
 .panel{background:var(--tile);border-radius:8px;padding:16px 18px;border:1px solid var(--line)}
 @media (min-width:981px){.panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
-.panel h2{font-size:1.3rem;margin:0 0 8px;font-weight:800}.panel h3{font-size:.95rem;color:var(--muted);margin:16px 0 6px}
+.panel h2{font-size:1.6rem;margin:0 0 8px;font-family:"IvyPresto Display","ivypresto-display",Georgia,"Times New Roman",serif;font-weight:400;color:var(--head)}.panel h3{font-size:.95rem;color:var(--muted);margin:16px 0 6px}
 .conf{font-size:.78rem;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:1px 7px;color:var(--muted)}
 .flaglist{list-style:none;margin:0;padding:0}
 .flaglist li{border-left:4px solid var(--flag);background:var(--flag-soft);padding:8px 11px;margin:0 0 8px;border-radius:0 6px 6px 0}
@@ -784,10 +805,10 @@ td.lk a{margin-right:10px;white-space:nowrap}
 .sev,.chg{display:inline-block;font-size:.7rem;font-weight:800;padding:1px 7px;margin-right:6px;border-radius:3px}
 .sev.significant{background:var(--flag);color:#fff}.sev.minor{background:transparent;color:var(--flag);box-shadow:inset 0 0 0 1.5px var(--flag)}
 .sev.hu{background:transparent;color:var(--watch);box-shadow:inset 0 0 0 1.5px var(--watch)}
-.chg{background:var(--text);color:var(--bg)}.chg.worse{background:var(--flag);color:#fff}.chg.better{background:var(--clear);color:#16212b}
+.chg{background:var(--text);color:var(--bg)}.chg.worse{background:var(--flag);color:#fff}.chg.better{background:var(--clear);color:var(--tile)}
 .empty,.muted{color:var(--muted)}.small{font-size:.85rem}
 .pill{display:inline-block;font-size:.74rem;font-weight:800;border-radius:4px;padding:1px 8px;white-space:nowrap}
-.pill.flag{background:var(--flag);color:#fff}.pill.watch{background:var(--watch);color:#16212b}.pill.clear{background:var(--clear-soft);color:var(--clear)}
+.pill.flag{background:var(--flag);color:#fff}.pill.watch{background:var(--watch);color:#2B2621}.pill.clear{background:var(--clear-soft);color:var(--clear)}
 .pill.idle{background:transparent;color:var(--idle);box-shadow:inset 0 0 0 1px var(--idle)}
 .runrow{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:8px;padding:7px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:4px}
 .runrow .pill{text-align:center}.runrow:hover{background:var(--raise)}.runrow .muted{font-size:.84rem}
@@ -827,7 +848,8 @@ td.lk a{margin-right:10px;white-space:nowrap}
 footer{color:var(--faint);font-size:.8rem;margin-top:18px}
 @media (prefers-reduced-motion:no-preference){.lane.flag{animation:pulse 2.4s ease-in-out infinite}}
 @keyframes pulse{50%{opacity:.55}}
-@media (max-width:600px){.wrap{padding:14px 16px 32px}.crow{grid-template-columns:minmax(0,1fr)}.cend{display:none}
+@media (max-width:600px){.brand{flex-wrap:wrap;gap:8px 10px}.brand .rule,.mark{display:none}.wordmark{height:40px}.brand>div{flex-basis:100%}h1{font-size:1.5rem}
+.wrap{padding:14px 16px 32px}.crow{grid-template-columns:minmax(0,1fr)}.cend{display:none}
 .track{flex-direction:column;gap:6px}.track::before{left:11px;right:auto;top:0;bottom:0;width:2px;height:auto}
 .node{flex-direction:row;flex-wrap:wrap;align-items:center;text-align:left;gap:0 8px;padding:2px 4px}.node i{margin:0 6px 0 4px;flex:none}
 .node span{flex-basis:100%;padding-left:30px}.clabel{position:static;display:block;margin-top:6px}.thead{flex-wrap:wrap}
@@ -980,7 +1002,7 @@ def main():
 
     sel = "border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)"
     show = ("#r3:checked~.bar3,#r7:checked~.bar7{display:flex}"
-            "#r3:checked~.rangebar label[for=r3],#r7:checked~.rangebar label[for=r7]{background:var(--brand);border-color:var(--brand);color:#fff}"
+            "#r3:checked~.rangebar label[for=r3],#r7:checked~.rangebar label[for=r7]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}"
             "#vmap:checked~.rangebar label[for=vmap],#vdet:checked~.rangebar label[for=vdet]{background:var(--raise);color:var(--text)}"
             "#vdet:checked~.views .board{display:none}#vdet:checked~.views .tablewrap{display:block}")
     for reg in mp["regions"]:
@@ -1005,17 +1027,22 @@ def main():
     sig_va = sig_url(cfg, va.get("lat"), va.get("lon"), va.get("zoom")) if va else None
     sig_link = f' <a href="{e(sig_va)}" target="_blank" rel="noopener">SigAlert: Virginia</a>' if sig_va else ""
 
+    # The logo files live in assets/; if they're missing, fall back to the name in text
+    logo_html = ((f'<img class="mark" src="{MARK_URI}" alt="" aria-hidden="true">' if MARK_URI else "")
+                 + (f'<img class="wordmark" src="{WORDMARK_URI}" alt="Mosaic. One partner. Every detail.">' if WORDMARK_URI
+                    else '<span class="serif" style="font-size:2.4rem;letter-spacing:.08em;color:var(--head)">MOSAIC</span>'))
+
     html = f"""<!doctype html>
 <html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mosaic Weather System: {e(fd[0]['label'])}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>{CSS}{show}</style></head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="base" viewBox="0 0 900 640" width="900" height="640" overflow="visible">{basemap}</symbol>{ICON_DEFS}</defs></svg>
 <div class="wrap">{radios}
-<header><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-<div><h1>Mosaic Weather System</h1><p class="sub">Forecast as of {gen.strftime('%I:%M %p').lstrip('0')}, {gen.strftime('%A, %b ')}{gen.day}.{sig_link}</p></div></div>
+<header><div class="brand">{logo_html}<span class="rule" aria-hidden="true"></span>
+<div><h1>Weather System</h1><p class="sub">Forecast as of {gen.strftime('%I:%M %p').lstrip('0')}, {gen.strftime('%A, %b ')}{gen.day}.{sig_link}</p></div></div>
 <button class="theme" type="button">Dark mode</button>{note}</header>
 <div class="bl {status}">{bl_html}{ai_note}</div>
 {bar}
