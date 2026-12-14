@@ -31,24 +31,30 @@ RESULTS_PATH = ROOT / "output" / "results.json"
 HTML_PATH = ROOT / "output" / "email.html"
 JSON_PATH = ROOT / "output" / "email.json"
 
-GREEN = "#4d8723"
-INK = "#1c2620"
-MUTED = "#5b6a60"
-LINE = "#e1e6df"
-ZEBRA = "#f3f6f1"
+# Mosaic brand palette
+ALABASTER, FLAX, CLAY, WALNUT, MOSS = "#F2EEEA", "#D5CEC3", "#A89D8F", "#6A5641", "#395125"
+GREEN = MOSS                 # good news: eased, cleared, all clear
+INK = "#2B2621"              # body text, a warm near-black
+MUTED = WALNUT               # secondary text (Clay is too light for small text)
+LINE = FLAX
+ZEBRA = "#F8F6F3"
 FLAG_BG, FLAG_BAR, FLAG_TXT = "#fbe5e1", "#c23b2a", "#9b2c1e"
 WATCH_BG, WATCH_BAR = "#fbf3cf", "#c9a400"
 MINOR_BG, MINOR_BAR = "#fdebd9", "#e07a1f"
-CLEAR_BG = "#e7f1dc"
+CLEAR_BG = "#E6EBDF"
 # Severity badges: (fill, text, label, border). Light fills with dark text read clearly in every mail app.
 SEV_BADGE = {"significant": ("#c23b2a", "#ffffff", "Significant"),
              "minor": ("#fcd9b6", "#7a3500", "Minor"),
              None: ("#fbefb4", "#5c4a00", "Heads-up")}
-SEV_BORDER = {"#c23b2a": "#c23b2a", "#fcd9b6": "#e07a1f", "#fbefb4": "#c9a400", "#dcefc8": "#7fb24a"}
-CHANGE_BADGE = {"new": ("#1c2620", "NEW"), "worse": ("#c23b2a", "WORSE"), "better": ("#4d8723", "BETTER")}
-OUTLOOK = {"a": ("#fcd9b6", "Potential hazard"), "y": ("#fbefb4", "Worth watching"), "g": ("#dcefc8", "Nothing notable")}
+SEV_BORDER = {"#c23b2a": "#c23b2a", "#fcd9b6": "#e07a1f", "#fbefb4": "#c9a400", "#E6EBDF": "#8A9A78"}
+CHANGE_BADGE = {"new": (WALNUT, "NEW"), "worse": ("#c23b2a", "WORSE"), "better": (MOSS, "BETTER")}
+OUTLOOK = {"a": ("#fcd9b6", "Potential hazard"), "y": ("#fbefb4", "Worth watching"), "g": ("#E6EBDF", "Nothing notable")}
 STATE_NAMES = {"VA": "Virginia", "MD": "Maryland", "NC": "North Carolina", "DC": "Washington, DC", "DE": "Delaware", "WV": "West Virginia"}
-FONT = "font-family:Arial,Helvetica,sans-serif;"
+# Brand fonts: IvyPresto Display for headings, DM Sans for everything else. Mail apps that can't
+# load them (desktop Outlook, mostly) fall back to Georgia and Arial, which keep the same feel.
+FONT = "font-family:'DM Sans',Arial,Helvetica,sans-serif;"
+HEAD_FONT = "font-family:'IvyPresto Display','ivypresto-display',Georgia,'Times New Roman',serif;"
+H2 = f"{HEAD_FONT}font-size:21px;font-weight:normal;color:{MOSS};line-height:1.2;"
 TABLE = "role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;table-layout:fixed\""
 
 
@@ -112,21 +118,18 @@ def notes_line(notes):
 # Sections
 # ----------------------------------------------------------------------
 def header_band(heading, gen):
-    """Slate band with the tile mark, matching the weather map page."""
-    shades = ["#65ab19", "#4d8723", "#65ab19", "#4d8723", "#65ab19", "#3c6b1c", "#65ab19", "#3c6b1c", "#4d8723"]
-    cells = "".join(
-        "<tr>" + "".join(f"<td width=\"8\" height=\"8\" style=\"background:{shades[r * 3 + c]};font-size:0;line-height:0\">&nbsp;</td>"
-                         + ("<td width=\"2\" style=\"font-size:0\">&nbsp;</td>" if c < 2 else "") for c in range(3)) + "</tr>"
-        + ("<tr><td colspan=\"5\" height=\"2\" style=\"font-size:0;line-height:0\">&nbsp;</td></tr>" if r < 2 else "")
-        for r in range(3))
-    return (f"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;background:#16212b\">"
-            f"<tr><td width=\"18\" style=\"padding:14px 0 14px 16px;vertical-align:middle\">"
-            f"<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse\">{cells}</table></td>"
-            f"<td style=\"padding:14px 16px 14px 12px;vertical-align:middle\">"
-            f"<div style=\"{FONT}font-size:21px;font-weight:bold;color:#e3eaef;line-height:1.1\">Mosaic Weather System</div>"
-            f"<div style=\"{FONT}font-size:13px;color:#91a3b0;margin-top:3px\">{heading} for {gen.strftime('%A, %b ')}{gen.day}. "
-            f"The weather map is attached.</div></td></tr></table>"
-            f"<div style=\"height:12px;line-height:12px;font-size:0\">&nbsp;</div>")
+    """Mosaic wordmark and tagline on Alabaster, then the report name. Live text, so it shows
+    even when a mail app blocks images."""
+    return (f"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;background:{ALABASTER}\">"
+            f"<tr><td style=\"padding:20px 22px 0 22px\">"
+            f"<div style=\"{HEAD_FONT}font-size:40px;line-height:1;letter-spacing:3px;color:{MOSS}\">MOSAIC</div>"
+            f"<div style=\"{FONT}font-size:11px;letter-spacing:2.5px;color:{WALNUT};margin-top:6px\">ONE PARTNER. EVERY DETAIL.</div>"
+            f"</td></tr>"
+            f"<tr><td style=\"padding:14px 22px 16px 22px\">"
+            f"<div style=\"height:2px;line-height:2px;font-size:0;background:{MOSS};margin-bottom:12px\">&nbsp;</div>"
+            f"<div style=\"{HEAD_FONT}font-size:24px;line-height:1.15;color:{WALNUT}\">Weather System</div>"
+            f"<div style=\"{FONT}font-size:13px;color:{WALNUT};margin-top:4px\">{heading} for {gen.strftime('%A, %b ')}{gen.day}. "
+            f"The weather map is attached.</div></td></tr></table>")
 
 
 def bottom_line_box(r, worst):
@@ -157,7 +160,7 @@ def events_table(events):
             f"<td {td}>{change_badge(ev.get('change'))}<b>{e(ev['title'])}: {e(where)}</b><br>"
             f"<span style=\"font-size:13px;color:{MUTED}\">{e(summary.where_text(ev))}{e(ev['detail'])}{e(alerts)}</span>{notes_line(ev.get('notes'))}</td>"
             f"<td width=\"160\" {td}>{e(ev['when'])}</td></tr>")
-    return (f"<div style=\"{FONT}font-size:15px;font-weight:bold;color:{INK};margin:20px 0 6px\">Weather events, next 3 days</div>"
+    return (f"<div style=\"{H2}margin:20px 0 6px\">Weather events, next 3 days</div>"
             f"<table {TABLE}><colgroup><col width=\"100\"><col><col width=\"160\"></colgroup>{''.join(rows)}</table>")
 
 
@@ -168,7 +171,7 @@ def runs_section(r):
         return ""
     gone_html = (f"<div style=\"{FONT}font-size:13px;color:{GREEN};margin-top:8px\"><b>No longer flagged since the last report:</b> "
                  f"<span style=\"color:{INK}\">{e('; '.join(c['title'] + ', ' + c['when'].split(',')[0] for c in gone))}</span></div>") if gone else ""
-    return (f"<div style=\"{FONT}font-size:15px;font-weight:bold;color:{INK};margin:26px 0 4px;padding-top:12px;border-top:2px solid {INK}\">Truck runs</div>"
+    return (f"<div style=\"{H2}margin:26px 0 4px;padding-top:12px;border-top:2px solid {MOSS}\">Truck runs</div>"
             + runs_table(r["run_events"]) + gone_html
             + ("" if r["run_events"] else f"<div style=\"{FONT}font-size:14px;color:{MUTED}\">No truck runs flagged now.</div>"))
 
@@ -257,8 +260,8 @@ def changes_box(r):
              if x["level"] == "flag" and x.get("change") is None and not (x["title"] in said and x["regions"] in said)]
     still_html = (f"<div style=\"{FONT}font-size:14px;color:{INK};margin-top:8px;padding-top:8px;border-top:1px solid {LINE}\">"
                   f"<b>Still in effect:</b> {e(' '.join(still))}</div>") if still else ""
-    return (f"<table {TABLE}><tr><td style=\"border:2px solid #16212b;padding:10px 14px\">"
-            f"<div style=\"{FONT}font-size:15px;font-weight:bold;color:{INK};margin-bottom:4px\">"
+    return (f"<table {TABLE}><tr><td style=\"border:2px solid {MOSS};padding:10px 14px\">"
+            f"<div style=\"{H2}margin-bottom:4px\">"
             f"What changed since {e(since_label(r))} ({n} change{'s' if n != 1 else ''})</div>"
             f"{change_rows(ch)}{still_html}</td></tr></table>"
             f"<div style=\"height:12px;line-height:12px;font-size:0\">&nbsp;</div>")
@@ -296,7 +299,7 @@ def forecast_tables(day, cfg):
                 f"<td width=\"115\" {tdr}>{temp(s['high'])} / {temp(s['low'])}</td><td width=\"75\" {tdr}>{s['pop']}%</td>"
                 f"<td width=\"75\" {tdr}>{s['rain_in']:.2f}\"</td><td width=\"80\" {tdr}>{s['snow_in']:.1f}\"</td></tr>")
         out.append(
-            f"<div style=\"{FONT}font-size:15px;font-weight:bold;color:{INK};margin:18px 0 6px\">{e(STATE_NAMES.get(state, state))}</div>"
+            f"<div style=\"{HEAD_FONT}font-size:17px;color:{WALNUT};margin:16px 0 6px\">{e(STATE_NAMES.get(state, state))}</div>"
             f"<table role=\"presentation\" width=\"680\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;table-layout:fixed;width:100%;max-width:680px\">"
             f"<colgroup><col width=\"170\"><col width=\"165\"><col width=\"115\"><col width=\"75\"><col width=\"75\"><col width=\"80\"></colgroup>"
             f"<tr><th width=\"170\" {th}>Location</th><th width=\"165\" {th}>Conditions</th><th width=\"115\" {thr}>High / Low</th>"
@@ -354,7 +357,7 @@ def days_list(r, first, outlook_days, title):
             f"<td {td}>{e(o['summary'])}</td></tr>")
     if not rows:
         return ""
-    return (f"<div style=\"{FONT}font-size:15px;font-weight:bold;color:{INK};margin:22px 0 2px\">{e(title)}</div>"
+    return (f"<div style=\"{H2}margin:22px 0 2px\">{e(title)}</div>"
             f"<div style=\"{FONT}font-size:12px;color:{MUTED};margin-bottom:6px\">Flags cover the next 3 days. Days 4 to 7 are early signals only.</div>"
             f"<table {TABLE}><colgroup><col width=\"110\"><col width=\"135\"><col></colgroup>{''.join(rows)}</table>")
 
@@ -366,7 +369,7 @@ def outlook(outlook_days):
             o["locations"] and all(v.get("no_data") for v in o["locations"].values()) for o in outlook_days):
         highs = [v["high"] for o in outlook_days for v in o["locations"].values() if v.get("high") is not None]
         rng = f" Highs {min(highs)}° to {max(highs)}°." if highs else ""
-        return (f"<div style=\"{FONT}font-size:15px;font-weight:bold;color:{INK};margin:20px 0 6px\">What's coming, days 4 to 7</div>"
+        return (f"<div style=\"{H2}margin:20px 0 6px\">What's coming, days 4 to 7</div>"
                 f"<div style=\"{FONT}font-size:14px;line-height:1.6;color:{INK}\"><b>{e(outlook_days[0]['label'])} to {e(outlook_days[-1]['label'])}:</b> "
                 f"nothing notable.{rng} <span style=\"color:{MUTED}\">(Early signals only.)</span></div>")
     rows = []
@@ -379,7 +382,7 @@ def outlook(outlook_days):
             f"<tr><td width=\"110\" {td}><b>{e(o['label'])}</b><br><span style=\"font-size:12px;color:{MUTED}\">{e(o['confidence'])} confidence</span></td>"
             f"<td width=\"135\" {td}><span style=\"display:inline-block;background:{color};padding:2px 8px;font-size:12px;font-weight:bold;white-space:nowrap\">{word}</span></td>"
             f"<td {td}>{e(o['summary'])}</td></tr>")
-    return (f"<div style=\"{FONT}font-size:15px;font-weight:bold;color:{INK};margin:22px 0 2px\">What's coming, days 4 to 7</div>"
+    return (f"<div style=\"{H2}margin:22px 0 2px\">What's coming, days 4 to 7</div>"
             f"<div style=\"{FONT}font-size:12px;color:{MUTED};margin-bottom:6px\">Early signals only. Flags and truck checks start once a day is within 3 days.</div>"
             f"<table {TABLE}><colgroup><col width=\"110\"><col width=\"135\"><col></colgroup>{''.join(rows)}</table>")
 
@@ -460,7 +463,7 @@ def main():
 
     if worst == "flag":
         body_main = (events_table(r["events"]) + also_changed(r) + cleared_line([c for c in r.get("cleared", []) if c["regions"]])
-                     + f"<div style=\"{FONT}font-size:15px;font-weight:bold;color:{INK};margin:22px 0 0\">Today, {e(flag_days[0]['label'])}</div>"
+                     + f"<div style=\"{H2}margin:22px 0 0\">Today, {e(flag_days[0]['label'])}</div>"
                      + forecast_tables(flag_days[0], cfg)
                      + days_list(r, 1, outlook_days, "Coming days"))
     else:
@@ -469,17 +472,19 @@ def main():
                      + days_list(r, 0, outlook_days, "Day by day"))
 
     body = f"""<!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(subject)}</title></head>
-<body style="margin:0;padding:0;background:#ffffff">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:16px 10px">
-<table role="presentation" width="680" cellpadding="0" cellspacing="0" style="max-width:680px;width:100%"><tr><td>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(subject)}</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet"></head>
+<body style="margin:0;padding:0;background:{ALABASTER}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{ALABASTER}"><tr><td align="center" style="padding:16px 10px">
+<table role="presentation" width="680" cellpadding="0" cellspacing="0" style="max-width:680px;width:100%;background:#ffffff;border:1px solid {FLAX}"><tr><td>
 {header_band(heading, gen)}
+</td></tr><tr><td style="padding:16px 20px 20px 20px">
 {note_html}
 {bottom_line_box(r, box)}
 {body_main}
 {runs_section(r)}
 {how_to_read()}
-<div style="{FONT}font-size:12px;color:#7a867d;margin-top:10px">
+<div style="{FONT}font-size:12px;color:{WALNUT};margin-top:10px">
 Sources: National Weather Service, with Open-Meteo as backup. Generated {gen.strftime('%I:%M %p').lstrip('0')}.
 Reporting only, not a go or no-go call.</div>
 </td></tr></table>
