@@ -15,6 +15,7 @@ Built with tables and inline styles, since that's what Outlook renders reliably.
 Run it with:  python src/build_email.py
 """
 
+import base64
 import json
 import os
 from datetime import datetime, timedelta
@@ -117,13 +118,27 @@ def notes_line(notes):
 # ----------------------------------------------------------------------
 # Sections
 # ----------------------------------------------------------------------
+LOGO_PATH = ROOT / "assets" / "mosaic-wordmark-email.png"
+
+
+def wordmark_html():
+    """The MOSAIC wordmark as an image made from the official logo file, built into the email.
+    If a mail app won't show it, the styled alt text reads MOSAIC in Moss instead."""
+    try:
+        b64 = base64.b64encode(LOGO_PATH.read_bytes()).decode("ascii")
+    except OSError:
+        return f"<div style=\"{HEAD_FONT}font-size:40px;line-height:1;letter-spacing:3px;color:{MOSS}\">MOSAIC</div>"
+    return (f"<img src=\"data:image/png;base64,{b64}\" width=\"250\" height=\"56\" alt=\"MOSAIC\" "
+            f"style=\"display:block;border:0;width:250px;height:auto;{HEAD_FONT}font-size:38px;letter-spacing:3px;color:{MOSS}\">")
+
+
 def header_band(heading, gen):
     """Mosaic wordmark and tagline on Alabaster, then the report name. Live text, so it shows
     even when a mail app blocks images."""
     return (f"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;background:{ALABASTER}\">"
             f"<tr><td style=\"padding:20px 22px 0 22px\">"
-            f"<div style=\"{HEAD_FONT}font-size:40px;line-height:1;letter-spacing:3px;color:{MOSS}\">MOSAIC</div>"
-            f"<div style=\"{FONT}font-size:11px;letter-spacing:2.5px;color:{WALNUT};margin-top:6px\">ONE PARTNER. EVERY DETAIL.</div>"
+            f"{wordmark_html()}"
+            f"<div style=\"{FONT}font-size:12.5px;letter-spacing:1.6px;color:{WALNUT};margin-top:7px\">ONE PARTNER. EVERY DETAIL.</div>"
             f"</td></tr>"
             f"<tr><td style=\"padding:14px 22px 16px 22px\">"
             f"<div style=\"height:2px;line-height:2px;font-size:0;background:{MOSS};margin-bottom:12px\">&nbsp;</div>"
